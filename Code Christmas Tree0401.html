@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>Christmas Particles</title>
+<meta name="claude:search" content="实时 WebGL 粒子圣诞树。粒子可聚合成树、散开成星云、环绕旋转，也能组成文字或导入图片的轮廓；支持本地音乐与音频联动、鼠标和触摸控制、简洁与完整两种模式。深色空间配金色点缀。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--g:#e8cf9a;--w:#f6efe3;--glass:rgba(22,20,30,.5);--line:rgba(255,255,255,.14);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060d;color:var(--w);font:13px/1.45 -apple-system,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.u,#hb{transition:opacity .5s}
+body.hide .u{opacity:0;pointer-events:none}
+h1{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));top:calc(16px + env(safe-area-inset-top,0px));margin:0;font-weight:200;font-size:15px;letter-spacing:.2em;color:var(--g);pointer-events:none}
+#bar{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));display:flex;gap:8px}
+button,select,input{font:inherit;color:inherit}
+.ib{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer;font-size:15px}
+.ib:active,.pill:active{transform:scale(.94)}
+#hb{opacity:.45}
+#pills{position:fixed;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:6px;padding:0 10px;flex-wrap:wrap}
+.pill{min-height:38px;padding:0 12px;font-size:12.5px;border-radius:20px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer;transition:background .3s,border-color .3s}
+.pill.on{border-color:var(--g);color:var(--g);background:rgba(232,207,154,.12)}
+#sig{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));text-align:center;font-weight:200;font-size:12px;letter-spacing:.5em;text-indent:.5em;color:#ecdcb8;opacity:.7;pointer-events:none}
+body.simple .adv{display:none!important}
+#panel{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));top:calc(60px + env(safe-area-inset-top,0px));width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 200px);overflow:auto;padding:14px;border-radius:18px;border:1px solid var(--line);background:rgba(18,16,26,.72);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);display:none}
+#panel.open{display:block}
+#panel h4{margin:14px 0 6px;font-weight:400;color:var(--g);font-size:12px;letter-spacing:.08em}
+#panel h4:first-child{margin-top:0}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}
+.row input[type=text]{flex:1;min-width:0;height:36px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);padding:0 10px}
+.row input[type=range]{flex:1;min-width:80px;accent-color:#e8cf9a}
+.sb{min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);cursor:pointer}
+select{height:34px;border-radius:10px;border:1px solid var(--line);background:#14121c}
+.dim{opacity:.6;font-size:12px}
+#toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);max-width:86vw;padding:9px 16px;border-radius:14px;background:rgba(30,26,38,.88);border:1px solid var(--line);opacity:0;pointer-events:none;transition:.35s;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#05060d;font-size:15px}
+#err[hidden]{display:none}
+#card{position:fixed;left:50%;top:44%;width:min(62vw,320px);transform:translate(-50%,-50%);opacity:0;pointer-events:none;transition:opacity .8s}
+#card.on{opacity:1}
+#card img{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:14px;border:1px solid rgba(232,207,154,.5);box-shadow:0 0 50px rgba(232,207,154,.25);animation:fl 5s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-8px)}}
+#fps{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));top:calc(40px + env(safe-area-inset-top,0px));font-size:11px;opacity:.6;display:none}
+#gv{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));top:calc(66px + env(safe-area-inset-top,0px));width:132px;height:99px;object-fit:cover;border-radius:12px;border:1px solid var(--line);transform:scaleX(-1);display:none;z-index:2}
+input[type=color]{width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:none}
+#cur{position:fixed;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border:2px solid rgba(255,255,255,.75);border-radius:50%;pointer-events:none;display:none;z-index:3;transition:width .15s,height .15s,margin .15s,background .15s}
+#cur.p{border-color:#e8cf9a;width:18px;height:18px;margin:-9px 0 0 -9px;background:rgba(232,207,154,.4)}
+@media (prefers-reduced-motion:reduce){#card img{animation:none}}
+</style></head><body>
+<canvas id="c"></canvas>
+<video id="gv" muted playsinline></video><div id="cur"></div>
+<div id="card"><img alt=""></div>
+<h1 class="u">Merry Christmas</h1><div id="fps"></div>
+<div id="bar"><button class="ib u adv" id="gear" aria-label="设置">⚙</button><button class="ib u" id="mode" aria-label="切换简洁/完整模式">简</button><button class="ib u" id="fs" aria-label="全屏">⛶</button><button class="ib" id="hb" aria-label="隐藏或显示界面">◐</button></div>
+<div id="pills" class="u"><button class="pill on" data-s="TREE">聚合</button><button class="pill" data-s="SCATTER">散开</button><button class="pill" data-s="ORBIT">银河</button><button class="pill" data-s="TEXT">文字</button><button class="pill" data-s="IMAGE">图片</button><button class="pill" data-s="FUSE">文字树</button><button class="pill" data-s="REAL">真实树</button><button class="pill" data-s="WALL">照片墙</button></div>
+<div id="sig" class="u adv">04:01</div>
+<div id="panel" class="u adv">
+<h4>粒子文字</h4>
+<div class="row"><input type="text" id="txt" maxlength="24" value="Merry Christmas" aria-label="文字内容"><button class="sb" id="tgo">生成</button></div>
+<div class="row"><button class="sb pre">Merry Christmas</button><button class="sb pre">圣诞快乐</button><button class="sb pre">04:01</button><button class="sb pre">顾老师</button></div>
+<div class="row"><span class="dim">密度</span><input type="range" id="dens" min="2" max="6" value="3" aria-label="文字密度"></div>
+<div class="row"><input type="color" id="tcol" value="#f3d9a0" aria-label="文字颜色"><select id="tfont" aria-label="字体"><option value="0">黑体</option><option value="1">宋体</option><option value="2">楷体</option><option value="3">手写</option></select><label class="dim"><input type="checkbox" id="tit"> 斜体</label><label class="dim"><input type="checkbox" id="tul"> 下划线</label></div>
+<div class="row"><span class="dim">大小</span><input type="range" id="tsz" min=".5" max="1.5" step=".05" value="1"></div>
+<div class="row"><span class="dim">弯曲</span><input type="range" id="tbd" min="-1" max="1" step=".05" value="0"></div>
+<div class="row"><span class="dim">粗细</span><input type="range" id="twt" min="-3" max="4" step="1" value="0"></div>
+<h4>图片</h4>
+<div class="row"><label class="sb" style="display:inline-flex;align-items:center">导入<input type="file" id="imf" accept="image/png,image/jpeg,image/webp" multiple hidden></label><button class="sb" id="ip">‹</button><button class="sb" id="in">›</button><button class="sb" id="id">删除</button><button class="sb" id="im">粒子</button></div>
+<div class="dim" id="ic">尚未导入图片（PNG / JPG / WebP，单张不超过 10 MB）</div>
+<h4>音乐</h4>
+<div class="row"><label class="sb" style="display:inline-flex;align-items:center">导入<input type="file" id="af" accept="audio/*" multiple hidden></label><button class="sb" id="pp">▶</button><button class="sb" id="nx">⏭</button><button class="sb" id="ac">清除</button><label class="dim"><input type="checkbox" id="lp"> 循环</label></div>
+<div class="row"><span class="dim" id="tm">0:00</span><input type="range" id="sk" min="0" max="1" step="0.01" value="0" aria-label="进度"><span class="dim" id="du">0:00</span></div>
+<div class="row"><span class="dim">音量</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.7" aria-label="音量"></div>
+<div class="dim" id="tn">尚未导入音乐，导入后可驱动粒子呼吸与光效</div>
+<h4>圣诞树外观</h4>
+<div class="row"><span class="dim">树色</span><input type="color" id="c1" value="#1f8a3c"><span class="dim">装饰</span><input type="color" id="c2" value="#ff3b4a"><label class="dim"><input type="checkbox" id="c3" checked> 多彩</label></div>
+<div class="row"><span class="dim">树宽</span><input type="range" id="tw" min=".6" max="1.5" step=".05" value="1"></div>
+<div class="row"><span class="dim">树高</span><input type="range" id="th" min=".6" max="1.4" step=".05" value="1"></div>
+<div class="row"><span class="dim">粒径</span><input type="range" id="ps" min=".5" max="2" step=".05" value="1"></div>
+<div class="row"><span class="dim">亮度</span><input type="range" id="br" min=".4" max="1.6" step=".05" value="1"></div>
+<div class="row"><span class="dim">闪烁</span><input type="range" id="tk" min="0" max="2" step=".1" value="1"></div>
+<h4>场景雪</h4>
+<div class="row"><span class="dim">大小</span><input type="range" id="sn1" min=".02" max=".2" step=".01" value=".06"></div>
+<div class="row"><span class="dim">数量</span><input type="range" id="sn2" min="0" max="1" step=".05" value="1"></div>
+<div class="row"><span class="dim">速度</span><input type="range" id="sn3" min="0" max="3" step=".1" value="1"></div>
+<div class="row"><span class="dim">风向</span><input type="range" id="sn4" min="-2" max="2" step=".1" value="0"><input type="color" id="sn5" value="#ffffff" aria-label="雪的颜色"></div>
+<h4>画质</h4>
+<div class="row"><select id="ql"><option>AUTO</option><option>LOW</option><option>MEDIUM</option><option>HIGH</option></select><label class="dim"><input type="checkbox" id="fc"> 显示帧率</label></div>
+<h4>手势</h4>
+<div class="row"><button class="sb" id="gb">开启手势</button><span class="dim" id="gs">需要摄像头；首次需联网加载模型</span></div>
+<div class="dim">左右快速挥手切换模式 · 握拳聚合 · 张开散开 · 散开模式下捏合提取照片、再捏放回 · 照片墙内慢速移动手掌翻页 · 手掌前后移动缩放 · 双手开合缩放</div>
+<div class="dim" style="font-size:11px;margin-top:14px;line-height:1.55;opacity:.5">本代码由04:01制作，已在GitHub开源，使用图片模式生成的粒子图片分辨率不要太高不然会生成错误，照片支持png透明格式，使用透明照片有特殊效果。</div>
+</div>
+<div id="toast"></div><div id="err" hidden></div>
+<script src="three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),cv=$('#c'),rnd=Math.random,TAU=6.2832,cl=(v,a,b)=>v<a?a:v>b?b:v;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3400)}
+function fatal(m){const e=$('#err');e.hidden=false;e.textContent=m}
+if(typeof THREE==='undefined'){fatal('Three.js 加载失败，请检查网络后刷新页面。');return}
+let R;try{R=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'})}catch(e){fatal('当前浏览器或设备无法创建 WebGL 画面。');return}
+R.setClearColor(0x05060d);
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('图形上下文丢失，等待恢复…')});
+cv.addEventListener('webglcontextrestored',()=>toast('已恢复'));
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,.1,300);
+const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<700;
+const N=mobile?12000:36000;
+const LV={LOW:{n:.3,d:1},MEDIUM:{n:.6,d:1.5},HIGH:{n:1,d:2}};
+let qSel='AUTO',lv=mobile?'MEDIUM':'HIGH',simple=false,drawN=N;
+const U={uT:{value:0},uScale:{value:800},uK:{value:1},uCalm:{value:0},uSz:{value:1},uBr:{value:1},uTwk:{value:1},uBass:{value:0},uMid:{value:0},uHigh:{value:0}};
+const VS=`uniform float uT,uScale,uBass,uMid,uHigh,uK,uCalm,uSz,uBr,uTwk;attribute vec3 aC;attribute float aS,aP,aK;varying vec3 vC;
+void main(){vec3 p=position*(1.+uBass*.05);vec4 mv=modelViewMatrix*vec4(p,1.);float tw=.72+.28*sin(uT*aK+aP);tw=1.-(1.-tw)*(1.-uCalm*.85)*uTwk;
+gl_PointSize=max(1.,aS*uK*uSz*(1.+uHigh*.5+uMid*.2)*tw*uScale/-mv.z);gl_Position=projectionMatrix*mv;vC=aC*uBr*(1.+uMid*.3)*(.85+.3*tw);}`;
+const FS=`uniform float uBass;varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,d);a=a*a*(1.+uBass*.4);gl_FragColor=vec4(vC*(.55+a),a);}`;
+const mat=u=>new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+const U2=Object.assign({},U,{uSz:{value:1},uBr:{value:1},uTwk:{value:1}}),mats=[mat(U),mat(U2),mat(U2)];
+function mkGeo(P,C,S,PH,K,dyn){const g=new THREE.BufferGeometry();const pa=new THREE.BufferAttribute(P,3),ca=new THREE.BufferAttribute(C,3);
+if(dyn){pa.setUsage(THREE.DynamicDrawUsage);ca.setUsage(THREE.DynamicDrawUsage)}
+g.setAttribute('position',pa);g.setAttribute('aC',ca);g.setAttribute('aS',new THREE.BufferAttribute(S,1));g.setAttribute('aP',new THREE.BufferAttribute(PH,1));g.setAttribute('aK',new THREE.BufferAttribute(K,1));return{g,pa,ca}}
+// ---- main particles
+const P=new Float32Array(N*3),C=new Float32Array(N*3),TR=new Float32Array(N*3),TC=new Float32Array(N*3),SC=new Float32Array(N*3),DY=new Float32Array(N*3),DC=new Float32Array(N*3),OB=new Float32Array(N*3),OC=new Float32Array(N*3),RL=new Uint8Array(N),VV=new Float32Array(N),FY=new Float32Array(N*3),FC=new Float32Array(N*3),WY=new Float32Array(N*3),WC=new Float32Array(N*3),SZ=new Float32Array(N),PH=new Float32Array(N),SP=new Float32Array(N),SD=new Float32Array(N);
+const NS=Math.min(260,N*.02|0);
+for(let i=0;i<N;i++){const j=i*3;let x,y,z,r,g,b,rl=0,vv=0,s=.04+rnd()*.045;
+ if(i<NS){const k=(rnd()*10)|0,a0=k*Math.PI/5+Math.PI/2,a1=a0+Math.PI/5,r0=k%2?.17:.42,r1=k%2?.42:.17,u=rnd(),f=.3+.7*Math.sqrt(rnd());
+  x=(Math.cos(a0)*r0*(1-u)+Math.cos(a1)*r1*u)*f;y=3.9+(Math.sin(a0)*r0*(1-u)+Math.sin(a1)*r1*u)*f;z=(rnd()-.5)*.12;r=1;g=.86;b=.45;s=.07+rnd()*.05;rl=1}
+ else{const q=rnd();
+  if(q<.07){const t=rnd(),a=t*TAU*6.5,rad=(1-t)*2.75+.08;x=Math.cos(a)*rad;z=Math.sin(a)*rad;y=-3.3+t*7;r=1;g=.78+rnd()*.15;b=.38;s=.035+rnd()*.03;rl=2}
+  else{const t=1-Math.sqrt(rnd()),sf=(t*7)%1,rad=(1-t)*2.7*(1-.38*sf),rr=rad*(rnd()<.72?.82+.18*rnd():Math.sqrt(rnd())),a=rnd()*TAU;
+   x=Math.cos(a)*rr;z=Math.sin(a)*rr;y=-3.3+t*7-.35*rr/2.7;const v=rnd();
+   if(q<.12){const o=rnd();r=o<.4?1:o<.7?.95:.7;g=o<.4?.2:o<.7?.8:.9;b=o<.4?.25:o<.7?.4:1;s=.075+rnd()*.04;rl=3;vv=o}
+   else if(q<.15){r=g=b=.95;rl=4}
+   else{r=.04+.1*v;g=.32+.38*v*(.6+.4*t);b=.1+.1*rnd();vv=v}}}
+ TR[j]=x;TR[j+1]=y;TR[j+2]=z;RL[i]=rl;VV[i]=vv;TC[j]=r;TC[j+1]=g;TC[j+2]=b;FY[j]=x;FY[j+1]=y;FY[j+2]=z;FC[j]=r;FC[j+1]=g;FC[j+2]=b;WY[j]=x;WY[j+1]=y;WY[j+2]=z;WC[j]=r;WC[j+1]=g;WC[j+2]=b;
+ const u=rnd()*2-1,a=rnd()*TAU,sr=Math.sqrt(1-u*u),rd=3.5+Math.pow(rnd(),.7)*7;
+ SC[j]=sr*Math.cos(a)*rd;SC[j+1]=u*rd*.65;SC[j+2]=sr*Math.sin(a)*rd;
+ P[j]=SC[j];P[j+1]=SC[j+1];P[j+2]=SC[j+2];C[j]=r;C[j+1]=g;C[j+2]=b;DY[j]=SC[j];DY[j+1]=SC[j+1];DY[j+2]=SC[j+2];DC[j]=1;DC[j+1]=.9;DC[j+2]=.7;
+ {let rr,ang,hy,cr,cg,cb;if(rnd()<.18){rr=Math.pow(rnd(),1.6)*1.6+.15;ang=rnd()*TAU;hy=(rnd()-.5)*rr*.9;const w=.7+.3*rnd();cr=w;cg=.82*w;cb=.5*w}
+ else{rr=.8+Math.pow(rnd(),.75)*8;const arm=(rnd()*3)|0,m=rr/8.8;ang=arm*TAU/3+Math.log(rr+1)*2.2+(rnd()-.5)*(.5+rr*.05);hy=(rnd()-.5)*(.25+.05*rr)*(1.2-rr*.08);
+  if(rnd()<.12){cr=1;cg=.6;cb=.8}else{cr=.95-.6*m+rnd()*.1;cg=.8-.35*m;cb=.55+.45*m}}
+ OB[j]=rr;OB[j+1]=ang;OB[j+2]=hy;OC[j]=cr;OC[j+1]=cg;OC[j+2]=cb}
+ SZ[i]=s;PH[i]=rnd()*TAU;SP[i]=1+rnd()*3;SD[i]=.6+.8*rnd()}
+// ---- realistic colourful tree (REAL mode): trunk, drooping tiers, multi-tone needles, lights, baubles, tinsel, gifts, snowy ground
+const RY=new Float32Array(N*3),RC=new Float32Array(N*3),RB=[];
+function brp(b,u){return[b.x0+Math.cos(b.a)*b.len*u,b.y0+b.rise*u-b.drp*u*u,b.z0+Math.sin(b.a)*b.len*u]}
+for(let t=0,T=9;t<T;t++){const f=t/(T-1),y0=-2.45+t*.66,len=3.05*(1-f*.86)+.3,nb=Math.round(8-3*f);
+ for(let i=0;i<nb;i++){const a=t*.95+i*TAU/nb+(rnd()-.5)*.5,l=len*(.85+.3*rnd()),m={x0:Math.cos(a)*.1,y0:y0+(rnd()-.5)*.12,z0:Math.sin(a)*.1,a,len:l,rise:.28+.12*(1-f)+rnd()*.12,drp:.45+.9*(1-f)*(.7+.3*rnd()),main:1};RB.push(m);
+  for(const u of[.38,.62,.8])if(rnd()<.85){const sg=rnd()<.5?1:-1,p=brp(m,u);RB.push({x0:p[0],y0:p[1],z0:p[2],a:a+sg*(.55+rnd()*.4),len:l*(.32+.2*rnd())*(1.05-u*.5),rise:.1,drp:.3+.2*rnd(),main:0})}}}
+{const cum=[];let tot=0;for(const q of RB){tot+=q.len*(q.main?1.4:1);cum.push(tot)}
+ const pickB=()=>{let lo=0,hi=cum.length-1;const v=rnd()*tot;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<v)lo=m+1;else hi=m}return RB[lo]};
+ const LC=[[1,.2,.2],[1,.85,.3],[.35,.65,1],[.4,1,.5],[1,.5,.85],[1,.6,.2]],GN=[[.04,.34,.14],[.07,.45,.2],[.16,.6,.26],[.05,.46,.4],[.3,.45,.12]],GC=[[.9,.1,.15],[.95,.78,.3],[.2,.4,.9],[.8,.85,.95],[.6,.2,.8],[.1,.6,.35]];
+ const bx=[];for(let k=0;k<6;k++){const a=k*1.05+.4,d=1.9+rnd()*1.8;bx.push({x:Math.cos(a)*d,z:Math.sin(a)*d*.8,s:.45+rnd()*.4,h:.35+rnd()*.35,c:GC[k],rc:GC[(k+3)%6]})}
+ for(let i=0;i<N;i++){const j=i*3;if(i<NS){RY[j]=TR[j];RY[j+1]=TR[j+1];RY[j+2]=TR[j+2];RC[j]=TC[j];RC[j+1]=TC[j+1];RC[j+2]=TC[j+2];continue}
+  const q=rnd(),w=.8+.4*rnd();let x,y,z,r,g,b;
+  if(q<.05){const h=rnd(),rad=(.2*(1-h)+.04)*(.7+.3*rnd()),a=rnd()*TAU;x=Math.cos(a)*rad;z=Math.sin(a)*rad;y=-3.6+h*7.1;r=.5*w;g=.33*w;b=.17*w}
+  else if(q<.09){const Bx=bx[(rnd()*6)|0],ax=(rnd()*3)|0,sg=rnd()<.5?-.5:.5;let px=(rnd()-.5)*Bx.s,py=rnd()*Bx.h,pz=(rnd()-.5)*Bx.s;if(ax===0)px=sg*Bx.s;else if(ax===1)pz=sg*Bx.s;else py=sg>0?Bx.h:0;
+   const c=(Math.abs(px)<.05||Math.abs(pz)<.05)?Bx.rc:Bx.c;x=Bx.x+px;y=-3.75+py;z=Bx.z+pz;r=c[0]*w;g=c[1]*w;b=c[2]*w}
+  else if(q<.13){const a=rnd()*TAU,rr=Math.pow(rnd(),.55)*3.8,v=.6+.4*rnd();x=Math.cos(a)*rr;z=Math.sin(a)*rr*.85;y=-3.8-rr*.02+(rnd()-.5)*.08;r=v*.9;g=v*.95;b=v}
+  else if(q<.19){const gi=rnd()<.5,t=rnd();y=-2.6+t*5.4;const f=cl((y+2.45)/5.28,0,1),env=.62*(3.05*(1-.86*f)+.3),a=t*TAU*(gi?6:7)+(gi?0:1.3);x=Math.cos(a)*env;z=Math.sin(a)*env;if(gi){r=1;g=.78*w;b=.3}else{r=.85;g=.9;b=1}}
+  else if(SZ[i]>.088){const m=pickB(),p=brp(m,.55+.45*rnd()),c=LC[(rnd()*6)|0];x=p[0]+(rnd()-.5)*.1;y=p[1]-.1-rnd()*.14;z=p[2]+(rnd()-.5)*.1;r=c[0];g=c[1];b=c[2]}
+  else{const m=pickB(),u=Math.pow(rnd(),.8),p=brp(m,u);
+   if(q<.27){x=p[0]+(rnd()-.5)*.03;y=p[1]+(rnd()-.5)*.03;z=p[2]+(rnd()-.5)*.03;r=.52*w;g=.34*w;b=.18*w}
+   else{const wd=(.05+.2*u)*(m.main?1:.8),la=(rnd()-.5)*2*wd,ra=(rnd()-.5)*.22,ca=Math.cos(m.a),sa=Math.sin(m.a),o=rnd();
+    x=p[0]-sa*la+ca*ra;z=p[2]+ca*la+sa*ra;y=p[1]+(rnd()-.35)*.16-Math.abs(la)*.35;
+    if(o<.04){const c=LC[(rnd()*6)|0];r=c[0];g=c[1];b=c[2]}else if(o<.06){r=.9;g=.12;b=.18}else if(o<.14&&u>.6){r=.9;g=.95;b=1}
+    else{const c=GN[(rnd()*5)|0],k=.7+.5*rnd()*(.6+.4*u);r=c[0]*k;g=c[1]*k;b=c[2]*k}}}
+  RY[j]=x;RY[j+1]=y;RY[j+2]=z;RC[j]=r;RC[j+1]=g;RC[j+2]=b}}
+const M=mkGeo(P,C,SZ,PH,SP,true),pts=new THREE.Points(M.g,mats[0]);pts.frustumCulled=false;scene.add(pts);
+// ---- snow & star dust
+const NSN=mobile?600:1600,sp=new Float32Array(NSN*3),sc=new Float32Array(NSN*3).fill(.85),ss=new Float32Array(NSN).fill(.06),sph=new Float32Array(NSN),sk=new Float32Array(NSN);
+for(let i=0;i<NSN;i++){sp[i*3]=(rnd()-.5)*26;sp[i*3+1]=(rnd()-.5)*18;sp[i*3+2]=(rnd()-.5)*26;sph[i]=rnd()*TAU;sk[i]=1+rnd()*2}
+const S=mkGeo(sp,sc,ss,sph,sk,true),snow=new THREE.Points(S.g,mats[1]);snow.frustumCulled=false;scene.add(snow);
+const NB=mobile?700:1500,bp=new Float32Array(NB*3),bc=new Float32Array(NB*3),bs=new Float32Array(NB),bph=new Float32Array(NB),bk=new Float32Array(NB);
+for(let i=0;i<NB;i++){const u=rnd()*2-1,a=rnd()*TAU,sr=Math.sqrt(1-u*u),d=60+rnd()*40;bp[i*3]=sr*Math.cos(a)*d;bp[i*3+1]=u*d;bp[i*3+2]=sr*Math.sin(a)*d;const w=.3+rnd()*.5;bc[i*3]=w;bc[i*3+1]=w*.95;bc[i*3+2]=w;bs[i]=.1+rnd()*.15;bph[i]=rnd()*TAU;bk[i]=.5+rnd()*2}
+const B=mkGeo(bp,bc,bs,bph,bk,false),bg=new THREE.Points(B.g,mats[2]);bg.frustumCulled=false;scene.add(bg);
+// ---- state
+let state='TREE',cardMode=false,tYaw=0,tPitch=.08,zoom=1,yaw=0,pitch=.08,dist=14,idle=0,tScroll=0,scroll=0,sVel=0,wb=0,lookY=.2,span=0,lastMT=0;
+const isDyn=()=>state==='TEXT'||(state==='IMAGE'&&!cardMode);
+function setState(s){pick=-1;if((s==='IMAGE'||s==='WALL')&&!imgs.length){toast('请先导入图片');$('#panel').classList.add('open');return}
+ state=s;document.querySelectorAll('.pill').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+ if(s==='TEXT'||s==='FUSE')applyText();if(s==='IMAGE')applyImage();if(s==='WALL'){buildWall();tScroll=0;sVel=0}
+ if(isDyn()||s==='WALL'||s==='FUSE'){tYaw=Math.round(tYaw/TAU)*TAU;tPitch=.08;idle=2}$('#card').classList.toggle('on',s==='IMAGE'&&cardMode&&imgs.length>0)}
+document.querySelectorAll('.pill').forEach(b=>b.onclick=()=>setState(b.dataset.s));
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=(rnd()*(i+1))|0,t=a[i];a[i]=a[j];a[j]=t}return a}
+function fillDyn(xyz,col,L){for(let i=0;i<N;i++){const j=i*3,k=(i%L)*3;DY[j]=xyz[k]+(rnd()-.5)*.025;DY[j+1]=xyz[k+1]+(rnd()-.5)*.025;DY[j+2]=xyz[k+2]+(rnd()-.5)*.04;
+ if(col){DC[j]=col[k];DC[j+1]=col[k+1];DC[j+2]=col[k+2]}else{DC[j]=1;DC[j+1]=.8+.17*rnd();DC[j+2]=.5+.3*rnd()}}}
+// ---- text
+let tpx=null,tL=0;
+const hex=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
+const FONTS=['"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Hiragino Sans GB",system-ui,sans-serif','"Songti SC","SimSun","Noto Serif CJK SC","Source Han Serif SC",serif','"Kaiti SC","KaiTi","STKaiti","楷体",serif','"Snell Roundhand","Brush Script MT","Segoe Script","Kaiti SC",cursive'];
+async function applyText(){const txt=($('#txt').value||'').trim()||'Merry Christmas';
+ try{await document.fonts.ready}catch(e){}
+ const W=1024,H=256,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true}),fam=FONTS[+$('#tfont').value||0],it=$('#tit').checked?'italic ':'',wt=+$('#twt').value;
+ x.font=it+'700 200px '+fam;const w=x.measureText(txt).width||1,fs=Math.max(36,Math.min(170,200*W*.88/w));
+ x.font=it+'700 '+fs+'px '+fam;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.strokeStyle='#fff';x.lineJoin='round';x.fillText(txt,W/2,H/2-6);
+ if(wt>0){x.lineWidth=wt*fs*.035;x.strokeText(txt,W/2,H/2-6)}else if(wt<0){x.globalCompositeOperation='destination-out';x.lineWidth=-wt*fs*.03;x.strokeText(txt,W/2,H/2-6);x.globalCompositeOperation='source-over'}
+ if($('#tul').checked){const tw=Math.min(W*.94,w*fs/200);x.fillRect(W/2-tw/2,H/2+fs*.48,tw,Math.max(4,fs*.06))}
+ const d=x.getImageData(0,0,W,H).data,st=+$('#dens').value,a=[];
+ for(let y=0;y<H;y+=st)for(let px=0;px<W;px+=st)if(d[(y*W+px)*4+3]>128)a.push(px,y);
+ if(!a.length){toast('该文字无法在当前字体下渲染，请换一段文字');return}
+ const L=a.length/2,idx=shuffle(Array.from({length:L},(_,i)=>i));tpx=new Float32Array(L*2);
+ idx.forEach((o,i)=>{tpx[i*2]=a[o*2]-W/2;tpx[i*2+1]=-(a[o*2+1]-H/2)});tL=L;fillText()}
+function fillText(){if(!tpx)return;const por=innerWidth/innerHeight<.8,tc=hex($('#tcol').value),zs=+$('#tsz').value,bd=+$('#tbd').value;
+ if(state==='FUSE'){const sc=(por?5.4:6.6)/1024*zs,Rc=Math.max(1.6,(por?3.5:3.9)*(1-.5*bd)),yt=-4.15;let mx=0;for(let q=0;q<tL;q++)mx=Math.max(mx,Math.abs(tpx[q*2]));const hw=mx*sc+.35;
+  for(let i=0;i<N;i++){const j=i*3,kk=.85+.3*rnd();
+   if(i>=NS&&i%5===0){const k=((i/5|0)%tL)*2,th=(tpx[k]*sc+(rnd()-.5)*.02)/Rc;FY[j]=Math.sin(th)*Rc;FY[j+1]=tpx[k+1]*sc+yt+(rnd()-.5)*.02;FY[j+2]=Math.cos(th)*Rc-.35+(rnd()-.5)*.04;FC[j]=Math.min(1,tc[0]*kk);FC[j+1]=Math.min(1,tc[1]*kk);FC[j+2]=Math.min(1,tc[2]*kk)}
+   else if(i>=NS&&i%17===1){const th=(rnd()*2-1)*hw/Rc;FY[j]=Math.sin(th)*Rc;FY[j+1]=yt-.62+(rnd()-.5)*.03;FY[j+2]=Math.cos(th)*Rc-.35;FC[j]=.85;FC[j+1]=.68;FC[j+2]=.4}
+   else{FY[j]=TR[j];FY[j+1]=TR[j+1];FY[j+2]=TR[j+2];FC[j]=TC[j];FC[j+1]=TC[j+1];FC[j+2]=TC[j+2]}}return}
+ const sc=(por?7:9.5)/1024*zs,xyz=new Float32Array(tL*3),col=new Float32Array(tL*3),Rb=Math.abs(bd)<.02?0:1/(bd*.18);
+ for(let i=0;i<tL;i++){let X=tpx[i*2]*sc,Y=tpx[i*2+1]*sc+.3;if(Rb){const a=X/Rb;Y+=Rb*(1-Math.cos(a));X=Rb*Math.sin(a)}xyz[i*3]=X;xyz[i*3+1]=Y;const kk=.85+.3*rnd();col[i*3]=Math.min(1,tc[0]*kk);col[i*3+1]=Math.min(1,tc[1]*kk);col[i*3+2]=Math.min(1,tc[2]*kk)}
+ fillDyn(xyz,col,tL)}
+const tgo=()=>setState(state==='FUSE'?'FUSE':'TEXT');$('#tgo').onclick=tgo;
+$('#txt').addEventListener('keydown',e=>{if(e.key==='Enter')tgo()});
+document.querySelectorAll('.pre').forEach(b=>b.onclick=()=>{$('#txt').value=b.textContent;tgo()});
+$('#dens').onchange=()=>{if(state==='TEXT'||state==='FUSE')applyText()};
+// ---- images
+const imgs=[];let ii=-1;
+function imgLabel(){$('#ic').textContent=imgs.length?`第 ${ii+1} / ${imgs.length} 张：${imgs[ii].name}`:'尚未导入图片（PNG / JPG / WebP，单张不超过 10 MB）'}
+$('#imf').onchange=e=>{for(const f of e.target.files){
+ if(!['image/png','image/jpeg','image/webp'].includes(f.type)){toast('不支持的图片格式：'+f.name);continue}
+ if(f.size>10*1048576){toast('图片过大（上限 10 MB）：'+f.name);continue}
+ const url=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{imgs.push({url,im,name:f.name});ii=imgs.length-1;imgLabel();rebuildPhotos();if(state==='IMAGE')showImg();else if(state==='WALL')buildWall();else if(state!=='SCATTER')setState('IMAGE')};
+ im.onerror=()=>{URL.revokeObjectURL(url);toast('无法解码图片：'+f.name)};im.src=url}
+ e.target.value=''};
+function showImg(){imgLabel();if(!imgs.length){$('#card').classList.remove('on');if(state==='IMAGE')setState('TREE');return}
+ $('#card img').src=imgs[ii].url;if(cardMode)$('#card').classList.add('on');else applyImage()}
+function applyImage(){if(!imgs.length)return;const im=imgs[ii].im;$('#card img').src=imgs[ii].url;$('#card').classList.toggle('on',cardMode);if(cardMode)return;
+ const m=mobile?260:420,s=Math.min(m/im.width,m/im.height,1),w=Math.max(8,Math.round(im.width*s)),h=Math.max(8,Math.round(im.height*s)),c=document.createElement('canvas');c.width=w;c.height=h;
+ const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);const d=x.getImageData(0,0,w,h).data,o=[];
+ for(let y=0;y<h;y++)for(let px=0;px<w;px++)if(d[(y*w+px)*4+3]>40)o.push(px,y);
+ if(!o.length){toast('图片完全透明，无法粒子化');return}
+ const L=o.length/2,idx=shuffle(Array.from({length:L},(_,i)=>i)),xyz=new Float32Array(L*3),col=new Float32Array(L*3),k=Math.min((innerWidth/innerHeight<.8?6.5:8)/w,6/h);
+ idx.forEach((q,i)=>{const px=o[q*2],py=o[q*2+1],p=(py*w+px)*4,r=d[p]/255,g=d[p+1]/255,b=d[p+2]/255;
+  xyz[i*3]=(px-w/2)*k;xyz[i*3+1]=-(py-h/2)*k+.2;xyz[i*3+2]=((r+g+b)/3-.5)*.8;col[i*3]=Math.min(1,r*1.1);col[i*3+1]=Math.min(1,g*1.1);col[i*3+2]=Math.min(1,b*1.1)});
+ fillDyn(xyz,col,L)}
+$('#in').onclick=()=>{if(imgs.length){ii=(ii+1)%imgs.length;showImg()}};
+$('#ip').onclick=()=>{if(imgs.length){ii=(ii-1+imgs.length)%imgs.length;showImg()}};
+$('#id').onclick=()=>{if(!imgs.length)return;const r=imgs.splice(ii,1)[0];URL.revokeObjectURL(r.url);r.tex&&r.tex.dispose();ii=Math.min(ii,imgs.length-1);rebuildPhotos();imgLabel();if(state==='WALL'){imgs.length?buildWall():setState('TREE')}else if(state==='IMAGE')showImg()};
+$('#im').onclick=()=>{cardMode=!cardMode;$('#im').textContent=cardMode?'卡片':'粒子';if(state==='IMAGE')setState('IMAGE')};
+// ---- photos on branches & memory wall (real textured planes, PNG alpha kept)
+const wG=new THREE.Group(),cG=new THREE.Group(),vv=new THREE.Vector3();scene.add(wG,cG);const quad=new THREE.PlaneGeometry(1,1),SPC=3.4,starY=k=>1.95+((k&1)?-.32:.32);let cI=[],wI=[],pick=-1;
+const upp=()=>2*dist*Math.tan(25*Math.PI/180)*(innerWidth/innerHeight)/innerWidth;
+function tex(o){if(o.tex)return;const m=1024,k=Math.min(1,m/Math.max(o.im.width,o.im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(o.im.width*k));c.height=Math.max(1,Math.round(o.im.height*k));c.getContext('2d').drawImage(o.im,0,0,c.width,c.height);const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;o.tex=t;o.asp=c.width/c.height}
+function item(o,m){const mt=new THREE.MeshBasicMaterial({map:o.tex,transparent:true,opacity:0,side:THREE.DoubleSide,alphaTest:.02}),me=new THREE.Mesh(quad,mt),w=o.asp>=1?m:m*o.asp,h=o.asp>=1?m/o.asp:m;me.scale.set(w,h,1);me.renderOrder=-1;return{me,mt,h}}
+function rebuildPhotos(){for(const o of cI){o.mt.dispose();o.fm.dispose();o.gm.dispose()}for(const o of wI)o.mt.dispose();cG.clear();wG.clear();cI=[];wI=[];pick=-1;
+ imgs.forEach((o,k)=>{tex(o);const it=item(o,1.9),g=new THREE.Group();it.me.position.y=-it.h/2;g.position.set(k*SPC,starY(k)-1.35,0);g.add(it.me);g.visible=false;wG.add(g);wI.push({g,mt:it.mt,k})});
+ const nc=imgs.length?Math.min(24,Math.max(imgs.length,6)):0;
+ for(let k=0;k<nc;k++){const o=imgs[k%imgs.length],it=item(o,.9),w=o.asp>=1?.9:.9*o.asp,h=it.h,
+  fm=new THREE.MeshBasicMaterial({color:0xf4ecd8,transparent:true,opacity:0}),gm=new THREE.MeshBasicMaterial({color:0xd9b86a,transparent:true,opacity:0}),f=new THREE.Mesh(quad,fm),gd=new THREE.Mesh(quad,gm);
+  f.scale.set(w+.1,h+.22,1);gd.scale.set(w+.15,h+.27,1);f.position.set(0,-.06,-.004);gd.position.set(0,-.06,-.008);f.renderOrder=gd.renderOrder=-1;
+  const g=new THREE.Group();g.add(gd,f,it.me);g.visible=false;cG.add(g);
+  cI.push({g,mt:it.mt,fm,gm,w:w+.15,h:h+.27,s:1,px:0,py:0,pz:0,ph:k*2.4,R:3+((k*.37)%1)*3.6,Y:(((k*.61)%1)-.5)*5,W:.06+((k*.13)%1)*.05})}}
+function hitCard(sx,sy,rad){let best=-1,bd=rad;cI.forEach((o,i)=>{if(!o.g.visible)return;vv.copy(o.g.position).project(cam);const d=Math.hypot((vv.x+1)/2*innerWidth-sx,(1-vv.y)/2*innerHeight-sy);if(vv.z<1&&d<bd){bd=d;best=i}});return best}
+addEventListener('keydown',e=>{if(e.key==='Escape')pick=-1});
+function buildWall(){const S=imgs.length;span=Math.max(0,(S-1)*SPC);
+ for(let i=0;i<N;i++){const j=i*3,m=i%3,ord=(i/3)|0;let x,y,z,r,g,b;
+  if(m===0&&ord<S*500){const k=ord%S,q=(rnd()*10)|0,a0=q*Math.PI/5+Math.PI/2,a1=a0+Math.PI/5,r0=q%2?.2:.5,r1=q%2?.5:.2,u=rnd(),f=.25+.75*Math.sqrt(rnd());
+   x=k*SPC+(Math.cos(a0)*r0*(1-u)+Math.cos(a1)*r1*u)*f;y=starY(k)+(Math.sin(a0)*r0*(1-u)+Math.sin(a1)*r1*u)*f;z=(rnd()-.5)*.1;r=1;g=.86;b=.45}
+  else if(m===1&&ord<S*120){const k=ord%S,t=rnd();x=k*SPC+Math.sin(t*25+ord)*.02;y=starY(k)-.5-t*.85;z=(rnd()-.5)*.03;r=.95;g=.85;b=.6}
+  else if(m===2&&!(ord&1)&&(ord>>1)<(S+1)*600){const sg=(ord>>1)%(S+1),bz=rnd()<.1,t=bz?(rnd()<.5?.3:.7):rnd();
+   x=(sg-1+t)*SPC;y=starY(sg-1)+(starY(sg)-starY(sg-1))*t-.55*4*t*(1-t);z=0;
+   if(bz){const a2=rnd()*TAU,rr=.09*Math.sqrt(rnd());x+=Math.cos(a2)*rr;y+=Math.sin(a2)*rr-.1;z=Math.sin(a2*1.3)*rr;if(sg&1){r=1;g=.82;b=.4}else{r=.95;g=.1;b=.15}}
+   else{y+=(rnd()-.5)*.05;z=(rnd()-.5)*.06;if(rnd()<.14){r=1;g=.85;b=.45}else{r=.9+.1*rnd();g=.08+.08*rnd();b=.12+.08*rnd()}}}
+  else{x=(SC[j]+10.5)/21*(span+12)-6;y=SC[j+1]*.9;z=-3+SC[j+2]*.35;const w=.25+.4*rnd();r=w;g=w*.93;b=w*.8}
+  WY[j]=x;WY[j+1]=y;WY[j+2]=z;WC[j]=r;WC[j+1]=g;WC[j+2]=b}}
+addEventListener('keydown',e=>{if(state!=='WALL'||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')tScroll+=SPC;if(e.key==='ArrowLeft')tScroll-=SPC});
+
+// ---- audio
+const au=new Audio();au.preload='auto';let ac,an,fd;const tracks=[];let ti=-1;
+function ensureAudio(){if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=.82;ac.createMediaElementSource(au).connect(an);an.connect(ac.destination);fd=new Uint8Array(an.frequencyBinCount)}
+async function playA(){try{ensureAudio();await ac.resume();await au.play()}catch(e){toast('无法播放：格式不受支持或被浏览器阻止')}}
+function load(i,play){ti=(i+tracks.length)%tracks.length;au.src=tracks[ti].url;$('#tn').textContent=tracks[ti].name;if(play)playA()}
+$('#af').onchange=e=>{for(const f of e.target.files){if(!(f.type.startsWith('audio/')||/\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(f.name))){toast('不支持的音频格式：'+f.name);continue}tracks.push({name:f.name,url:URL.createObjectURL(f)})}
+ e.target.value='';if(ti<0&&tracks.length)load(0,true)};
+$('#pp').onclick=()=>{if(!au.src){toast('请先导入音乐');return}au.paused?playA():au.pause()};
+$('#nx').onclick=()=>{if(tracks.length)load(ti+1,!au.paused)};
+$('#ac').onclick=()=>{au.pause();au.removeAttribute('src');au.load();tracks.forEach(t=>URL.revokeObjectURL(t.url));tracks.length=0;ti=-1;$('#tn').textContent='尚未导入音乐，导入后可驱动粒子呼吸与光效';$('#pp').textContent='▶'};
+$('#lp').onchange=e=>au.loop=e.target.checked;$('#vol').oninput=e=>au.volume=+e.target.value;au.volume=.7;
+$('#sk').oninput=e=>{if(au.duration)au.currentTime=+e.target.value*au.duration};
+const fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+au.onplay=()=>$('#pp').textContent='⏸';au.onpause=()=>$('#pp').textContent='▶';
+au.ontimeupdate=()=>{$('#tm').textContent=fmt(au.currentTime);$('#du').textContent=fmt(au.duration);if(au.duration)$('#sk').value=au.currentTime/au.duration};
+au.onended=()=>{if(tracks.length>1)load(ti+1,true)};
+au.onerror=()=>{if(au.src)toast('音频解码失败，已跳过');if(tracks.length>1)load(ti+1,true)};
+let eb=0,em=0,eh=0;
+function analyse(){if(an&&!au.paused){an.getByteFrequencyData(fd);let a=0,b=0,c=0;for(let i=0;i<3;i++)a+=fd[i];for(let i=3;i<21;i++)b+=fd[i];for(let i=21;i<90;i++)c+=fd[i];
+ a/=765;b/=4590;c/=17595;eb+=(a-eb)*(a>eb?.35:.08);em+=(b-em)*(b>em?.3:.08);eh+=(c-eh)*(c>eh?.3:.08)}else{eb*=.92;em*=.92;eh*=.92}
+ U.uBass.value=eb;U.uMid.value=em*1.5;U.uHigh.value=eh*2}
+// ---- UI
+function applyQ(){const d=Math.min(devicePixelRatio||1,LV[lv].d);R.setPixelRatio(d);R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();U.uScale.value=innerHeight*d/(2*Math.tan(25*Math.PI/180));drawN=Math.floor(N*LV[lv].n*(simple?.7:1));M.g.setDrawRange(0,drawN)}
+addEventListener('resize',applyQ);
+$('#ql').onchange=e=>{qSel=e.target.value;if(qSel!=='AUTO')lv=qSel;applyQ()};
+$('#gear').onclick=()=>$('#panel').classList.toggle('open');
+$('#mode').onclick=()=>{simple=!simple;document.body.classList.toggle('simple',simple);$('#mode').textContent=simple?'全':'简';if(simple)$('#panel').classList.remove('open');applyQ()};
+$('#hb').onclick=()=>document.body.classList.toggle('hide');
+$('#fs').onclick=async()=>{const d=document,e=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement)await(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const f=e.requestFullscreen||e.webkitRequestFullscreen;if(!f){toast('此设备不支持网页全屏');return}await f.call(e)}}catch(x){toast('无法进入全屏')}};
+$('#fc').onchange=e=>$('#fps').style.display=e.target.checked?'block':'none';
+const cT=Math.cos(.42),sT=Math.sin(.42);let tws=1,ths=1,snSz=.06,snAmt=1,snSp=1,snWind=0;
+function recolor(){const T=hex($('#c1').value),O=hex($('#c2').value),multi=$('#c3').checked;
+ for(let i=NS;i<N;i++){const j=i*3,rl=RL[i],v=VV[i];let r,g,b;
+  if(rl===0){const k=(.55+.7*v)*(.75+.3*(TR[j+1]+3.3)/7);r=T[0]*k;g=T[1]*k;b=T[2]*k*(.9+.2*v)}
+  else if(rl===3){if(multi){r=v<.4?1:v<.7?.95:.7;g=v<.4?.2:v<.7?.8:.9;b=v<.4?.25:v<.7?.4:1}else{const k=.8+.4*v;r=O[0]*k;g=O[1]*k;b=O[2]*k}}
+  else continue;
+  TC[j]=r;TC[j+1]=g;TC[j+2]=b}
+ if(state==='FUSE')fillText()}
+const on=(id,f)=>$(id).addEventListener('input',e=>f(e.target));
+on('#tw',t=>tws=+t.value);on('#th',t=>ths=+t.value);on('#ps',t=>U.uSz.value=+t.value);on('#br',t=>U.uBr.value=+t.value);on('#tk',t=>U.uTwk.value=+t.value);
+on('#c1',recolor);on('#c2',recolor);on('#c3',recolor);
+on('#sn1',t=>snSz=+t.value);on('#sn2',t=>snAmt=+t.value);on('#sn3',t=>snSp=+t.value);on('#sn4',t=>snWind=+t.value);
+on('#sn5',t=>{const c=hex(t.value);for(let i=0;i<NSN;i++){sc[i*3]=c[0];sc[i*3+1]=c[1];sc[i*3+2]=c[2]}S.ca.needsUpdate=true});
+let tdb;const ta=()=>{clearTimeout(tdb);tdb=setTimeout(()=>{if(state==='TEXT'||state==='FUSE')applyText()},80)};
+['#tcol','#tfont','#tit','#tul','#tsz','#tbd','#twt'].forEach(id=>on(id,ta));
+// ---- pointer
+const ptr=new Map();let moved=0,t0=0,pd=0;const d2=()=>{const a=[...ptr.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1){moved=0;t0=performance.now();sVel=0;lastMT=e.timeStamp}if(ptr.size===2)pd=d2();idle=0});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);idle=0;
+ if(ptr.size===1){if(state==='WALL'){const u=-dx*upp(),dtm=Math.max(.008,(e.timeStamp-lastMT)/1000);tScroll+=u;sVel=sVel*.5+u/dtm*.5}else{tYaw-=dx*.006;tPitch=cl(tPitch+dy*.004,-.5,1)}lastMT=e.timeStamp}else if(ptr.size===2){const d=d2();zoom=cl(zoom*pd/d,.45,1.8);pd=d}});
+const up=e=>{if(ptr.size===1&&e.type==='pointerup'&&moved<8&&performance.now()-t0<350&&state!=='WALL'){
+ if(state==='SCATTER'&&cI.length){if(pick>=0)pick=-1;else{const h=hitCard(e.clientX,e.clientY,mobile?90:70);if(h>=0)pick=h;else setState('TREE')}}
+ else setState(state==='TREE'?'SCATTER':'TREE')}ptr.delete(e.pointerId)};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();if(state==='WALL')tScroll+=(e.deltaX+e.deltaY)*.012;else zoom=cl(zoom*(1+e.deltaY*.001),.45,1.8);idle=0},{passive:false});
+// ---- gestures (MediaPipe Hand Landmarker, loaded on demand)
+const gv=$('#gv'),gsEl=$('#gs'),GV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+let gOn=false,gBusy=false,gStream=null,gHL=null,gT=0,gVT=-1,gCand='',gHold=0,gFired='',gCool=0,gPX=null,gTwo=null,gRef=null,gH=[],gSw=0,gV=[];const cur=$('#cur'),MODES=['TREE','SCATTER','ORBIT','TEXT','IMAGE','FUSE','REAL','WALL'];
+const gs=t=>{if(gsEl.textContent!==t)gsEl.textContent=t};
+async function gStart(){if(gOn||gBusy)return;gBusy=true;$('#gb').disabled=true;gs('正在请求摄像头…');
+ try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoMedia'};
+  gStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+  gv.srcObject=gStream;await gv.play();gv.style.display='block';gs('正在加载手势模型（首次需要联网）…');
+  if(!gHL){let mod;try{mod=await import(GV+'/vision_bundle.mjs')}catch(e){throw{name:'LoadFail'}}
+   const fs=await mod.FilesetResolver.forVisionTasks(GV+'/wasm'),opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.6,minHandPresenceConfidence:.6,minTrackingConfidence:.6});
+   try{gHL=await mod.HandLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){gHL=await mod.HandLandmarker.createFromOptions(fs,opt('CPU'))}}
+  gOn=true;gVT=-1;$('#gb').textContent='关闭手势';gs('手势已开启：把手放到镜头前')
+ }catch(e){const n=e&&e.name;gStop();toast(n==='NotAllowedError'?'摄像头权限被拒绝，其他功能不受影响':n==='NotFoundError'?'未检测到摄像头':n==='NoMedia'?'当前环境不允许使用摄像头，请用 Chrome 或 Edge 打开':'手势模型加载失败：需要联网访问 CDN')}
+ gBusy=false;$('#gb').disabled=false}
+function cycle(d){let i=MODES.indexOf(state);for(let k=0;k<MODES.length;k++){i=(i+d+MODES.length)%MODES.length;const m=MODES[i];if((m==='IMAGE'||m==='WALL')&&!imgs.length)continue;setState(m);toast((d>0?'→ ':'← ')+$('.pill[data-s='+m+']').textContent);return}}
+function gStop(){gOn=false;if(gStream){gStream.getTracks().forEach(t=>t.stop());gStream=null}gv.srcObject=null;gv.style.display='none';cur.style.display='none';gHas=false;gPin=false;gV.length=0;if(gHL){try{gHL.close()}catch(e){}gHL=null}gPX=null;gTwo=null;gRef=null;$('#gb').textContent='开启手势';gs('手势已关闭')}
+$('#gb').onclick=()=>gOn?gStop():gStart();
+const FJ=[[5,6,8],[9,10,12],[13,14,16],[17,18,20]],gL=Array.from({length:21},()=>({x:0,y:0,z:0}));let gHas=false,gPin=false,gMiss=0;
+function ang(a,b,c){const A=gL[a],B=gL[b],C=gL[c],ux=A.x-B.x,uy=A.y-B.y,uz=A.z-B.z,vx=C.x-B.x,vy=C.y-B.y,vz=C.z-B.z;return Math.acos(cl((ux*vx+uy*vy+uz*vz)/((Math.hypot(ux,uy,uz)*Math.hypot(vx,vy,vz))||1),-1,1))}
+function gTick(now){if(!gHL||now-gT<(lv==='LOW'?90:mobile?50:33)||gv.readyState<2||gv.currentTime===gVT)return;gT=now;gVT=gv.currentTime;let res;try{res=gHL.detectForVideo(gv,now)}catch(e){return}
+ const H=res.landmarks||[];idle=0;
+ if(!H.length){if(++gMiss>4){gHold=0;gCand='';gPX=null;gTwo=null;gRef=null;gH.length=0;gV.length=0;gHas=false;gPin=false;cur.style.display='none';gs('未检测到手')}return}
+ gMiss=0;
+ if(H.length>1){const a=H[0][9],b=H[1][9],d=Math.hypot(a.x-b.x,a.y-b.y)||.01;gH.length=0;cur.style.display='none';if(!gTwo)gTwo={d,z:zoom};zoom+=(cl(gTwo.z*gTwo.d/d,.45,1.8)-zoom)*.25;gPX=null;gRef=null;gs('双手开合 · 缩放');return}
+ gTwo=null;const L=H[0];for(let i=0;i<21;i++){const s=gL[i],l=L[i];if(!gHas){s.x=l.x;s.y=l.y;s.z=l.z}else{s.x+=(l.x-s.x)*.6;s.y+=(l.y-s.y)*.6;s.z+=(l.z-s.z)*.6}}gHas=true;
+ const D=(a,b)=>Math.hypot(gL[a].x-gL[b].x,gL[a].y-gL[b].y),ps=D(0,9)||.01,ex=FJ.map(f=>ang(f[0],f[1],f[2])>2.45),n=ex.filter(Boolean).length,pr=D(4,8)/ps;
+ if(!gPin&&pr<.27)gPin=true;else if(gPin&&pr>.42)gPin=false;
+ gV.push(gPin&&(ex[1]+ex[2]+ex[3])>=1?'pinch':n>=4?'open':n<=1?'fist':'other');if(gV.length>7)gV.shift();
+ const cnt={};let c='other',mx=0;for(const v of gV){cnt[v]=(cnt[v]||0)+1;if(cnt[v]>mx){mx=cnt[v];c=v}}if(mx<4)c='other';
+ const cxp=gPin?(gL[4].x+gL[8].x)/2:gL[9].x,cyp=gPin?(gL[4].y+gL[8].y)/2:gL[9].y,sx=(1-cxp)*innerWidth,sy=cyp*innerHeight;
+ cur.style.display='block';cur.style.transform=`translate(${sx}px,${sy}px)`;cur.classList.toggle('p',c==='pinch');
+ if(c===gCand)gHold++;else{gCand=c;gHold=1}
+ if(c==='other')gFired='';
+ if(gHold>=2&&c!=='other'&&c!==gFired&&now-gCool>900&&now-gSw>1200){gFired=c;gCool=now;
+  if(c==='pinch'){if(state==='SCATTER'&&cI.length){if(pick>=0)pick=-1;else{const h=hitCard(sx,sy,1e9);if(h>=0){pick=h;toast('已提取照片，再次捏合放回')}}}else setState(state==='TEXT'||state==='IMAGE'?'TREE':imgs.length?'IMAGE':'TEXT')}
+  else if(c==='fist')setState('TREE');else if(state!=='WALL')setState('SCATTER')}
+ const px=(gL[0].x+gL[5].x+gL[9].x+gL[13].x+gL[17].x)/5,py=(gL[0].y+gL[5].y+gL[9].y+gL[13].y+gL[17].y)/5;
+ if(n>=3&&!gPin){gH.push([now,px,py]);while(gH.length&&now-gH[0][0]>300)gH.shift();const o=gH[0],ux=-(px-o[1]),uy=py-o[2];
+  if(gH.length>3&&Math.abs(ux)>.18&&Math.abs(ux)>Math.abs(uy)*1.6&&now-gSw>900){gSw=now;gH.length=0;gPX=null;cycle(ux>0?-1:1)}
+  else if(state==='WALL'&&gPX!=null){const d=-(px-gPX);if(Math.abs(d)>.004&&Math.abs(d)<.06)tScroll-=d*upp()*innerWidth*1.1}
+  gPX=px}else{gPX=null;gH.length=0}
+ if(c==='open'){if(!gRef)gRef={s:ps,z:zoom};const r=gRef.s/ps;if(Math.abs(r-1)>.1)zoom+=(cl(gRef.z*r,.45,1.8)-zoom)*.12}else gRef=null;
+ gs({pinch:'捏合 · 提取 / 聚焦',open:'张开 · 散开 / 缩放',fist:'握拳 · 聚合',other:'识别中'}[c])}
+// ---- loop
+let last=performance.now(),raf=0,tt=0,ema=16,cool=4,fa=0,fn=0;
+function frame(now){raf=requestAnimationFrame(frame);let dt=(now-last)/1000;last=now;if(dt>.1)dt=.1;if(dt<=0)return;tt+=dt;U.uT.value=tt;
+ ema=ema*.95+dt*1000*.05;cool-=dt;
+ if(qSel==='AUTO'&&cool<=0){if(ema>26&&lv!=='LOW'){lv=lv==='HIGH'?'MEDIUM':'LOW';applyQ();cool=3}else if(ema<18.5&&lv!=='HIGH'){lv=lv==='LOW'?'MEDIUM':'HIGH';applyQ();cool=8}}
+ analyse();
+ const dyn=isDyn(),orb=state==='ORBIT'||(state==='IMAGE'&&cardMode),tg=state==='SCATTER'?SC:state==='FUSE'?FY:state==='WALL'?WY:state==='REAL'?RY:dyn?DY:TR,tc=orb?OC:dyn?DC:state==='FUSE'?FC:state==='WALL'?WC:state==='REAL'?RC:TC,ts=state==='TREE'||state==='REAL',base=state==='SCATTER'?1.1:orb?1.6:dyn?2.6:2.2,kc=Math.min(1,dt*3),n=drawN;
+ if(gOn)gTick(now);const kt=dyn&&state==='IMAGE'?.5:state==='WALL'?.9:1,ct=dyn&&state==='IMAGE'?.9:state==='TEXT'?.4:state==='WALL'?.2:0,ke=Math.min(1,dt*2.5);U.uK.value+=(kt-U.uK.value)*ke;U.uCalm.value+=(ct-U.uCalm.value)*ke;
+ for(let i=0;i<n;i++){const j=i*3,k=Math.min(1,dt*base*SD[i]);let x,y,z;
+  if(orb){const r=OB[j],a=OB[j+1]+tt*.9/(1+r*.55),px=Math.cos(a)*r,pz=Math.sin(a)*r,py=OB[j+2];x=px;y=py*cT-pz*sT;z=py*sT+pz*cT}else{x=tg[j];y=tg[j+1];z=tg[j+2];if(ts){x*=tws;z*=tws;y=(y+3.7)*ths-3.7}}
+  const w=tt*.6+PH[i];x+=Math.sin(w)*.014;z+=Math.cos(w)*.014;
+  P[j]+=(x-P[j])*k;P[j+1]+=(y-P[j+1])*k;P[j+2]+=(z-P[j+2])*k;C[j]+=(tc[j]-C[j])*kc;C[j+1]+=(tc[j+1]-C[j+1])*kc;C[j+2]+=(tc[j+2]-C[j+2])*kc}
+ M.pa.needsUpdate=true;M.ca.needsUpdate=true;
+ const ns=Math.floor(NSN*snAmt*(simple?.6:1));for(let i=0;i<NSN;i++){const j=i*3;sp[j+1]-=dt*snSp*(.5+sk[i]*.25);sp[j]+=(Math.sin(tt*.5+sph[i])*.2+snWind)*dt;if(sp[j+1]<-9)sp[j+1]=9;if(sp[j]>13)sp[j]=-13;else if(sp[j]<-13)sp[j]=13;ss[i]=i<ns?snSz*(.7+.06*((i*7)%10)):0}
+ S.pa.needsUpdate=true;S.g.attributes.aS.needsUpdate=true;
+ idle+=dt;if(!ptr.size){if(dyn||state==='FUSE'){if(idle>1.5){tYaw=Math.round(tYaw/TAU)*TAU;tPitch+=(.08-tPitch)*dt*2}}else if(idle>1.5&&state!=='WALL')tYaw+=dt*.15}
+ const k2=1-Math.exp(-dt*6),wall=state==='WALL',asp=innerWidth/innerHeight;
+ if(wall&&!ptr.size){tScroll+=sVel*dt;sVel*=Math.exp(-3*dt)}tScroll=cl(tScroll,0,span);scroll+=(tScroll-scroll)*k2;wb+=((wall?1:0)-wb)*Math.min(1,dt*3);
+ yaw+=(tYaw-yaw)*k2;pitch+=(tPitch-pitch)*k2;dist+=((wall?(asp<.8?12:9):(asp<.8?21:14))*zoom-dist)*k2;lookY+=((state==='FUSE'?-.35:.2)-lookY)*k2;
+ const ox=Math.sin(yaw)*Math.cos(pitch)*dist,oy=Math.sin(pitch)*dist+lookY,oz=Math.cos(yaw)*Math.cos(pitch)*dist;
+ cam.position.set(ox+(scroll-ox)*wb,oy+(.6-oy)*wb,oz+(dist-oz)*wb);cam.lookAt(scroll*wb,lookY+(.6-lookY)*wb,0);
+ const twl=wall?1:0,sc2=state==='SCATTER';
+ cI.forEach((o,i)=>{const vis=sc2?(pick<0||i===pick?1:.25):0;o.mt.opacity+=(vis-o.mt.opacity)*k2;o.fm.opacity=o.gm.opacity=o.mt.opacity;o.g.visible=o.mt.opacity>.01;
+  const a=o.ph+tt*o.W;let tx=Math.cos(a)*o.R,ty=o.Y+Math.sin(tt*.4+o.ph)*.3,tz=Math.sin(a)*o.R,tsz=1;
+  if(i===pick){cam.getWorldDirection(vv);tx=cam.position.x+vv.x*7;ty=cam.position.y+vv.y*7;tz=cam.position.z+vv.z*7;tsz=Math.min(4.6/o.h,6.53*asp*.9/o.w,6)}
+  const kk=Math.min(1,k2*(i===pick?1.4:.6));o.px+=(tx-o.px)*kk;o.py+=(ty-o.py)*kk;o.pz+=(tz-o.pz)*kk;o.s+=(tsz-o.s)*Math.min(1,k2*1.2);
+  o.g.position.set(o.px,o.py,o.pz);o.g.scale.setScalar(o.s);o.g.quaternion.copy(cam.quaternion);o.g.rotateZ(i===pick?0:Math.sin(tt*.8+o.ph)*.08)});
+ for(const o of wI){o.mt.opacity+=(twl-o.mt.opacity)*k2;o.g.visible=o.mt.opacity>.01;o.g.rotation.z=Math.sin(tt*1.1+o.k)*.04}
+ R.render(scene,cam);
+ fa+=dt;fn++;if(fa>.5){if($('#fc').checked)$('#fps').textContent=`${Math.round(fn/fa)} fps · ${drawN} 粒子 · ${lv}`;fa=0;fn=0}}
+function start(){cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)}
+document.addEventListener('visibilitychange',()=>document.hidden?cancelAnimationFrame(raf):start());
+addEventListener('pagehide',()=>{cancelAnimationFrame(raf);gStop();tracks.forEach(t=>URL.revokeObjectURL(t.url));imgs.forEach(i=>URL.revokeObjectURL(i.url));au.pause();if(ac)ac.close();[M.g,S.g,B.g].forEach(g=>g.dispose());mats.forEach(m=>m.dispose());R.dispose()});
+applyQ();start();
+})();
+</script></body></html>
